@@ -9,9 +9,9 @@
     "python"
   ],
   "stack": "heroku-24",
-  "buildpacks": [
+    "buildpacks": [
     {
-      "url": "heroku/activestorage-preview"
+      "url": "https://github.com"
     },
     {
       "url": "heroku-community/apt"
@@ -20,6 +20,7 @@
       "url": "heroku/python"
     }
   ],
+
   "env": {
     "API_ID": {
       "description": "Telegram API ID",
