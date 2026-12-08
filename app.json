@@ -1,7 +1,7 @@
 {
   "name": "New Uploader Bot",
   "description": "Telegram New Uploader Bot",
-  "repository": "https://github.com/creator154/New-uploader.git",
+  "repository": "https://github.com",
   "keywords": [
     "telegram",
     "uploader",
@@ -9,9 +9,10 @@
     "python"
   ],
   "stack": "heroku-24",
-    "buildpacks": [
+  "buildpacks": [
     {
-      "url": "https://github.com"
+      "url": "/heroku/heroku-buildpack-activestorage-preview.git
+"
     },
     {
       "url": "heroku-community/apt"
@@ -20,7 +21,6 @@
       "url": "heroku/python"
     }
   ],
-
   "env": {
     "API_ID": {
       "description": "Telegram API ID",
