@@ -148,7 +148,7 @@ def save_to_file(video_links, channel_name):
 
 
 async def download_video(url, cmd, name):
-    options = ' --concurrent-fragments 16 --retries 10 --fragment-retries 10 --socket-timeout 30 --buffer-size 1M --no-mtime'
+    options = ' --concurrent-fragments 24 --retries 10 --fragment-retries 10 --socket-timeout 30 --buffer-size 1M --no-mtime'
     if shutil.which('aria2c'):
         options += ' --downloader "http,https:aria2c" --downloader-args "aria2c:-x 16 -s 16 -k 1M -j 1"'
     proc = await asyncio.create_subprocess_shell(cmd + options)
@@ -164,7 +164,7 @@ async def download_video(url, cmd, name):
 async def download_hls_safe(url, name):
     # Standard HLS supported by yt-dlp, without custom access-control handling.
     def work():
-        with YoutubeDL({'outtmpl': name + '.%(ext)s', 'concurrent_fragment_downloads': 16, 'retries': 10, 'fragment_retries': 10, 'merge_output_format': 'mp4'}) as ydl:
+        with YoutubeDL({'outtmpl': name + '.%(ext)s', 'concurrent_fragment_downloads': 24, 'retries': 10, 'fragment_retries': 10, 'merge_output_format': 'mp4'}) as ydl:
             ydl.download([url])
         for ext in ('.mp4', '.mkv', '.webm', '.ts'):
             if os.path.isfile(name + ext):
