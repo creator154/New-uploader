@@ -214,3 +214,27 @@ async def send_vid(bot: Client, m: Message, cc, filename, thumb, name, prog):
         if os.path.isfile(generated):
             os.remove(generated)
         await _remove_message(reply)
+
+
+async def fast_pdf(bot, chat_id, url, name, caption):
+    """Download and upload an authorized direct PDF without artificial delays."""
+    import tempfile
+    from pathlib import Path
+    from pyrogram.errors import FloodWait
+    timeout = aiohttp.ClientTimeout(total=None, sock_connect=30, sock_read=90)
+    with tempfile.TemporaryDirectory(prefix="pdf_") as folder:
+        path = Path(folder) / (Path(name).name + ".pdf")
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.get(url.replace(" ", "%20")) as response:
+                response.raise_for_status()
+                async with aiofiles.open(path, "wb") as file:
+                    async for chunk in response.content.iter_chunked(1024 * 1024):
+                        await file.write(chunk)
+        with path.open("rb") as file:
+            if b"%PDF-" not in file.read(1024):
+                raise ValueError("Response is not a PDF")
+        while True:
+            try:
+                return await bot.send_document(chat_id=chat_id, document=str(path), caption=caption)
+            except FloodWait as exc:
+                await asyncio.sleep(exc.value + 1)
