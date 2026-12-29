@@ -148,12 +148,35 @@ def save_to_file(video_links, channel_name):
 
 
 async def download_video(url, cmd, name):
+    # Keep the existing 24-fragment tuning; retry temporary upstream 5xx errors.
     options = ' --concurrent-fragments 24 --retries 10 --fragment-retries 10 --socket-timeout 30 --buffer-size 1M --no-mtime'
     if shutil.which('aria2c'):
         options += ' --downloader "http,https:aria2c" --downloader-args "aria2c:-x 16 -s 16 -k 1M -j 1"'
-    proc = await asyncio.create_subprocess_shell(cmd + options)
-    if await proc.wait() != 0:
-        return None
+
+    for attempt in range(1, 4):
+        # Capture yt-dlp output so signed URLs and JWTs do not leak to Heroku logs.
+        proc = await asyncio.create_subprocess_shell(
+            cmd + options,
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        _, error_bytes = await proc.communicate()
+        if proc.returncode == 0:
+            break
+        error_text = error_bytes.decode('utf-8', errors='replace')
+        transient = any(x in error_text for x in (
+            'HTTP Error 500', 'HTTP Error 502', 'HTTP Error 503',
+            'HTTP Error 504', 'Internal Server Error', 'Bad Gateway',
+            'Service Unavailable', 'Gateway Timeout',
+        ))
+        if not transient or attempt == 3:
+            logging.error('Video download failed (attempt %s/3): %s',
+                          attempt, 'upstream HTTP 5xx' if transient else 'non-retryable error')
+            return None
+        delay = 2 * attempt
+        logging.warning('Temporary upstream HTTP 5xx; retry %s/2 in %ss', attempt, delay)
+        await asyncio.sleep(delay)
+
     base = os.path.splitext(name)[0] if name.endswith(('.mp4', '.mkv', '.webm')) else name
     for path in [name] + [p + ext for p in (name, base) for ext in ('.mp4', '.mkv', '.webm')]:
         if os.path.isfile(path):
